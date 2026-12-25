@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "before_rows": 1,
+    "after_rows": 1,
+    "field_paths": 4,
+    "changed_fields": 3
+  },
+  "details": {
+    "changes": [
+      {
+        "path": "/a",
+        "before_presence": 1.0,
+        "after_presence": 1.0,
+        "before_types": {
+          "int": 0
+        },
+        "after_types": {
+          "string": 0
+        }
+      },
+      {
+        "path": "/b/x",
+        "before_presence": 1.0,
+        "after_presence": 0.0,
+        "before_types": {
+          "bool": 0
+        },
+        "after_types": {}
+      },
+      {
+        "path": "/c",
+        "before_presence": 0.0,
+        "after_presence": 1.0,
+        "before_types": {},
+        "after_types": {
+          "null": 0
+        }
+      }
+    ]
+  }
+}

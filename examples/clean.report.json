@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "before_rows": 1,
+    "after_rows": 1,
+    "field_paths": 3,
+    "changed_fields": 0
+  },
+  "details": {
+    "changes": []
+  }
+}
