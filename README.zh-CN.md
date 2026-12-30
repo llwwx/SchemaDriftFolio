@@ -68,7 +68,7 @@ schemadriftfolio examples/flagged.json
 
 ## 工作原理
 
-before 与 after 都是 JSON 对象数组。按转义后的 JSON Pointer 汇总类型、空值和出现率，presence_tolerance 在 [0,1] 内。默认将数组作为整体统计，启用 `inspect_arrays` 后按上方通配路径继续检查。
+用 JSON Pointer 转义规则标识嵌套路径，比较字段类型集合、空值和出现率，记录每种类型的代表行号。嵌套遍历有深度限制，无需预先声明数据模式。
 
 ## 集成示例
 
@@ -111,7 +111,7 @@ schemadriftfolio examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`before` 和 `after` 分别提供两批 JSON 对象。`presence_tolerance` 是字段出现率允许的绝对差，取值在 [0, 1] 内。默认按整个数组统计，启用 `inspect_arrays` 后才按通配路径统计元素。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -148,6 +148,10 @@ schemadriftfolio [-h] [--version] [--json] input
 ## 适用范围与限制
 
 样本一致不能证明所有生产数据都兼容。
+
+## 相关项目
+
+[Pandera](https://github.com/unionai-oss/pandera) 依据显式定义的规则校验数据表。SchemaDriftFolio 从两批嵌套 JSON 样本中比较实际出现的类型和字段出现率，并给出示例行号，无需预先编写模式。
 
 ## 开发验证
 
