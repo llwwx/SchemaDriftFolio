@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "before_rows": 2,
+    "after_rows": 2,
+    "field_paths": 3,
+    "changed_fields": 1
+  },
+  "details": {
+    "changes": [
+      {
+        "path": "/items/*/qty",
+        "before_presence": 0.5,
+        "after_presence": 0.5,
+        "before_types": {
+          "int": 0
+        },
+        "after_types": {
+          "string": 0
+        }
+      }
+    ]
+  }
+}

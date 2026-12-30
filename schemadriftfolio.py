@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Show schema and presence drift between dataset versions."""
 
 from __future__ import annotations
 
@@ -43,6 +43,13 @@ def _object(pairs):
     return result
 
 
+def _finite_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"number out of range: {value}")
+    return parsed
+
+
 def _constant(value):
     raise ValueError(f"invalid JSON constant: {value}")
 
@@ -51,56 +58,60 @@ PROJECT = "SchemaDriftFolio"
 TAGLINE = "Show schema and presence drift between dataset versions."
 
 
+def _shape(records, inspect_arrays):
+    """Profile field presence once per source row, including repeated array items."""
+    info = {}
+    names = {
+        type(None): "null",
+        bool: "bool",
+        int: "int",
+        float: "float",
+        str: "string",
+        list: "array",
+        dict: "object",
+    }
+
+    def visit(value, path, index, depth):
+        if depth > 50 and (isinstance(value, dict) or (inspect_arrays and isinstance(value, list))):
+            raise ValueError("nested depth exceeds 50")
+        kind = names.get(type(value))
+        if kind is None:
+            raise ValueError("not a JSON value")
+        if path:
+            item = info.setdefault(path, {"present": 0, "types": {}, "last": None})
+            if item["last"] != index:
+                item["present"] += 1
+                item["last"] = index
+            item["types"].setdefault(kind, index)
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if not isinstance(key, str):
+                    raise ValueError("object keys must be strings")
+                token = key.replace("~", "~0").replace("/", "~1")
+                if inspect_arrays:
+                    token = token.replace("*", "~2")
+                visit(child, path + "/" + token, index, depth + 1)
+        elif inspect_arrays and isinstance(value, list):
+            for child in value:
+                visit(child, path + "/*", index, depth + 1)
+
+    if not records:
+        raise ValueError("both datasets must be nonempty")
+    for index, record in enumerate(records):
+        visit(record, "", index, 0)
+    return info
+
+
 def analyze(data, base_dir):
     tol = num(data.get("presence_tolerance", 0))
     if not 0 <= tol <= 1:
         raise ValueError("presence tolerance out of range")
 
-    def shape(rr):
-        info = {}
-
-        def visit(row, prefix, idx, depth):
-            if depth > 50:
-                raise ValueError("nested depth exceeds 50")
-            for k, v in row.items():
-                if not isinstance(k, str):
-                    raise ValueError("object keys must be strings")
-                path = prefix + "/" + k.replace("~", "~0").replace("/", "~1")
-                name = (
-                    "null"
-                    if v is None
-                    else "bool"
-                    if isinstance(v, bool)
-                    else "int"
-                    if isinstance(v, int)
-                    else "float"
-                    if isinstance(v, float)
-                    else "string"
-                    if isinstance(v, str)
-                    else "array"
-                    if isinstance(v, list)
-                    else "object"
-                    if isinstance(v, dict)
-                    else None
-                )
-                if name is None:
-                    raise ValueError("not a JSON value")
-                item = info.setdefault(path, {"present": 0, "types": {}})
-                item["present"] += 1
-                item["types"].setdefault(name, idx)
-                if isinstance(v, dict):
-                    visit(v, path, idx, depth + 1)
-
-        if not rr:
-            raise ValueError("both datasets must be nonempty")
-        for i, r in enumerate(rr):
-            visit(r, "", i, 0)
-        return info
-
-    a = rows(data, "before")
-    b = rows(data, "after")
-    x = shape(a)
-    y = shape(b)
+    inspect_arrays = data.get("inspect_arrays", False)
+    if not isinstance(inspect_arrays, bool):
+        raise ValueError("inspect_arrays must be a boolean")
+    a, b = rows(data, "before"), rows(data, "after")
+    x, y = _shape(a, inspect_arrays), _shape(b, inspect_arrays)
     changes = []
     for k in sorted(x.keys() | y.keys()):
         lhs = x.get(k, {"present": 0, "types": {}})
@@ -140,12 +151,13 @@ def main(argv=None):
             ns.input.read_text(encoding="utf-8"),
             object_pairs_hook=_object,
             parse_constant=_constant,
+            parse_float=_finite_float,
         )
         if not isinstance(data, dict):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, ArithmeticError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

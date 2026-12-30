@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="SchemaDriftFolio · Show schema and presence drift between dataset versions." width="100%">
 
-**Show schema and presence drift between dataset versions.**
+**Detect a field that changed type inside an array of objects.**
 
 <img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
@@ -11,6 +11,34 @@
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+
+Both versions still have an `items` array in every row. Its quantities changed from integers to strings. A container-only check would miss this import regression.
+
+```bash
+python schemadriftfolio.py examples/arrays.json --json
+```
+
+[Input](examples/arrays.json) → [Full report](examples/arrays.report.json) · `REVIEW` · exit `1`.
+
+Input
+
+```json
+{"before":[{"items":[{"qty":2},{"qty":3}]},{"items":[]}],"after":[{"items":[{"qty":"2"},{"qty":"3"}]},{"items":[]}],"inspect_arrays":true}
+```
+
+Reported `summary`
+
+```json
+{"before_rows":2,"after_rows":2,"field_paths":3,"changed_fields":1}
+```
+
+## Why presence is 0.5 on both sides
+
+With `inspect_arrays: true`, `/items/*/qty` represents the quantity at any element position. Two occurrences in row 0 count as one row. Row 1 has an empty array, so the field is present in one of two rows. The first witness index for each type is zero-based. A type change always triggers review, regardless of `presence_tolerance`.
+
+The expanded notation uses `*` for array elements and `~2` for a literal asterisk in an object key, alongside `~0` for a tilde and `~1` for a slash. It deliberately ignores item order and multiplicity. Keep the option off for the original object-only profile.
 
 ## Why SchemaDriftFolio?
 
@@ -83,7 +111,7 @@ schemadriftfolio examples/clean.json --json > report.json
 
 ## Input and output
 
-before, after: arrays of JSON objects. optional presence_tolerance in [0,1]. Paths use JSON Pointer escaping. Arrays are typed as arrays, not recursively traversed.
+before, after: arrays of JSON objects. optional presence_tolerance in [0,1]. Paths use JSON Pointer escaping. Arrays default to a single field. Enable `inspect_arrays` to profile elements with the wildcard convention above.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 

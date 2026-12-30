@@ -1,0 +1,33 @@
+{
+  "before": [
+    {
+      "items": [
+        {
+          "qty": 2
+        },
+        {
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "items": []
+    }
+  ],
+  "after": [
+    {
+      "items": [
+        {
+          "qty": "2"
+        },
+        {
+          "qty": "3"
+        }
+      ]
+    },
+    {
+      "items": []
+    }
+  ],
+  "inspect_arrays": true
+}
