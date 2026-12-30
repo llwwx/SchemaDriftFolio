@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="SchemaDriftFolio · Show schema and presence drift between dataset versions." width="100%">
-
-**Detect a field that changed type inside an array of objects.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
-
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/SchemaDriftFolio/actions/workflows/ci.yml)
+
+<img src="assets/banner.svg" alt="SchemaDriftFolio · The array stayed. Its values changed." width="100%">
+
+**Compare field presence and value types across JSON samples, including fields nested inside arrays.**
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
 
-**One-minute check** · Python 3.11+ · Run from the checkout · Standard library only
+## One-minute demo
 
 Both versions still have an `items` array in every row. Its quantities changed from integers to strings. A container-only check would miss this import regression.
+
+From the checkout with Python 3.11 or later
 
 ```bash
 python schemadriftfolio.py examples/arrays.json --json
 ```
 
 [Input](examples/arrays.json) → [Full report](examples/arrays.report.json) · `REVIEW` · exit `1`.
+
+<img src="assets/concept.svg" alt="The quantity appears in one of two rows in each version. Its type changes from integer to string at /items/*/qty." width="100%">
+
+> Check the import step for string conversion. With array inspection on, a row with several quantities still counts once toward field presence.
+
+<details>
+<summary>Inspect the JSON example</summary>
 
 Input
 
@@ -34,6 +41,8 @@ Reported `summary`
 {"before_rows":2,"after_rows":2,"field_paths":3,"changed_fields":1}
 ```
 
+</details>
+
 ## Why presence is 0.5 on both sides
 
 With `inspect_arrays: true`, `/items/*/qty` represents the quantity at any element position. Two occurrences in row 0 count as one row. Row 1 has an empty array, so the field is present in one of two rows. The first witness index for each type is zero-based. A type change always triggers review, regardless of `presence_tolerance`.
@@ -46,7 +55,9 @@ The expanded notation uses `*` for array elements and `~2` for a literal asteris
 - Nulls appear in a previously complete column.
 - A nested key becomes rare.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · changed_fields" width="100%">
+## How it works
+
+Compare observed field type sets, nulls and presence rates across versioned samples, with representative row indices and bounded nested traversal. Unlike full schema validators, a contract need not already exist.
 
 ## Quick start
 
@@ -64,11 +75,7 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 schemadriftfolio examples/flagged.json
 ```
 
-<img src="assets/demo.svg" alt="SchemaDriftFolio terminal output for both fixtures, exit codes 0 and 1" width="100%">
-
-## How it works
-
-Compare observed field type sets, nulls and presence rates across versioned samples, with representative row indices and bounded nested traversal. Unlike full schema validators, a contract need not already exist.
+<img src="assets/demo.svg" alt="SchemaDriftFolio terminal runs, clean.json exits 0 and flagged.json exits 1" width="100%">
 
 ## Integration
 
@@ -154,6 +161,8 @@ Observed types are sample-dependent; matching samples are not proof of productio
 [pandera](https://github.com/unionai-oss/pandera). Pandera validates explicit dataframe contracts; this tool compares observed nested JSON types, presence and row witnesses without a prewritten contract.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, standard library, v0.1.0, 0BSD" width="490">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

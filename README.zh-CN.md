@@ -1,26 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="SchemaDriftFolio · 数据版本间的字段类型、空值和出现率变化定位" width="100%">
-
-**检测对象数组内部发生的字段类型变化。**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
-
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/SchemaDriftFolio/actions/workflows/ci.yml)
+
+<img src="assets/banner.zh-CN.svg" alt="SchemaDriftFolio · 数组还在，值的类型却变了" width="100%">
+
+**比较两组 JSON 样本的字段出现率和类型，查出数组元素内部的变化。**
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
 
-**一分钟试跑** · Python 3.11+ · 在仓库根目录运行 · 只需标准库
+## 一分钟试跑
 
 两版数据每行都有 `items` 数组，但其中的数量从整数变成了字符串。只检查数组本身会漏掉这次导入变化。
+
+在仓库根目录用 Python 3.11 或更高版本运行
 
 ```bash
 python schemadriftfolio.py examples/arrays.json --json
 ```
 
 [输入](examples/arrays.json) → [完整报告](examples/arrays.report.json)，`REVIEW`，退出码 `1`。
+
+<img src="assets/concept.zh-CN.svg" alt="两个版本中，数量字段都出现在两行中的一行。/items/*/qty 从整数变成了字符串。" width="100%">
+
+> 检查导入环节的字符串转换。开启数组检查后，同一行内出现多个数量也只计一次。
+
+<details>
+<summary>查看 JSON 示例</summary>
 
 输入
 
@@ -34,6 +41,8 @@ python schemadriftfolio.py examples/arrays.json --json
 {"before_rows":2,"after_rows":2,"field_paths":3,"changed_fields":1}
 ```
 
+</details>
+
 ## 为什么两边的出现率都是 0.5
 
 启用 `inspect_arrays: true` 后，`/items/*/qty` 表示任意数组元素的数量。第 0 行虽出现两次，分子仍只计一行。第 1 行是空数组，因此出现率为 1/2。每种类型的首个证据行号从 0 开始。即使放宽 `presence_tolerance`，类型变化仍会触发复核。
@@ -46,7 +55,9 @@ python schemadriftfolio.py examples/arrays.json --json
 - 原先完整的列出现空值。
 - 嵌套键的出现率下降。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · changed_fields" width="100%">
+## 工作原理
+
+用 JSON Pointer 转义规则标识嵌套路径，比较字段类型集合、空值和出现率，记录每种类型的代表行号。嵌套遍历有深度限制，无需预先声明数据模式。
 
 ## 快速开始
 
@@ -64,11 +75,7 @@ schemadriftfolio examples/clean.json --json
 schemadriftfolio examples/flagged.json
 ```
 
-<img src="assets/demo.zh-CN.svg" alt="SchemaDriftFolio 两组示例的终端输出及退出码 0 和 1" width="100%">
-
-## 工作原理
-
-用 JSON Pointer 转义规则标识嵌套路径，比较字段类型集合、空值和出现率，记录每种类型的代表行号。嵌套遍历有深度限制，无需预先声明数据模式。
+<img src="assets/demo.zh-CN.svg" alt="SchemaDriftFolio 终端实录，clean.json 退出码 0，flagged.json 退出码 1" width="100%">
 
 ## 集成示例
 
@@ -154,6 +161,8 @@ schemadriftfolio [-h] [--version] [--json] input
 [Pandera](https://github.com/unionai-oss/pandera) 依据显式定义的规则校验数据表。SchemaDriftFolio 从两批嵌套 JSON 样本中比较实际出现的类型和字段出现率，并给出示例行号，无需预先编写模式。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，仅用标准库，版本 0.1.0，0BSD" width="490">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
